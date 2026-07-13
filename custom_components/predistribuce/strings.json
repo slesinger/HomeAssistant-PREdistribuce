@@ -1,0 +1,59 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "PRE Distribuce – HDO",
+        "description": "Select the command code of your HDO receiver. You can find it on the receiver label next to your meter (e.g. K1: 490) or in the Můj PRE portal.",
+        "data": {
+          "povel": "HDO receiver command",
+          "cena_vt": "High tariff price",
+          "cena_nt": "Low tariff price",
+          "power_sensor": "Power sensor (optional)"
+        },
+        "data_description": {
+          "cena_vt": "Final price per kWh including distribution and VAT.",
+          "cena_nt": "Final price per kWh including distribution and VAT.",
+          "power_sensor": "If set, sensors with the current cost (CZK/h and CZK/min) are added."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not load the command list from the PREdistribuce website."
+    },
+    "abort": {
+      "already_configured": "This command code is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Settings",
+        "data": {
+          "cena_vt": "High tariff price",
+          "cena_nt": "Low tariff price",
+          "power_sensor": "Power sensor (optional)",
+          "periods": "Watched low-tariff durations"
+        },
+        "data_description": {
+          "periods": "Comma-separated minutes, e.g. 30, 90, 180. Each creates a sensor that is on only while the low tariff is running and will last at least that long – useful for starting appliances."
+        }
+      }
+    },
+    "error": {
+      "invalid_periods": "Enter comma-separated numbers, e.g. 30, 90, 180."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "nizky_tarif": { "name": "Low tariff" },
+      "nizky_tarif_vydrzi": { "name": "Low tariff ≥ {minutes} min" }
+    },
+    "sensor": {
+      "minut_do_nt": { "name": "Minutes to low tariff" },
+      "minut_do_vt": { "name": "Minutes to high tariff" },
+      "cena": { "name": "Electricity price" },
+      "naklady_za_hodinu": { "name": "Cost per hour" },
+      "naklady_za_minutu": { "name": "Cost per minute" }
+    }
+  }
+}
