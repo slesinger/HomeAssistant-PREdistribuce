@@ -84,7 +84,11 @@ class PreDistribuce(BinarySensorEntity):
         self.timeToNT = 0
         self.html = "<div><i>Není spojení</i></div>"
         self.tree = ""
-        self.update()
+        self.last_update_success = False
+        try:
+            self.update()
+        except Exception as err:  # bez internetu/DNS při startu HA nesmí setup spadnout
+            _LOGGER.warning("PRE HDO: první načtení selhalo (%s), zkusím to znovu později", err)
 
     @property
     def name(self):
@@ -98,6 +102,8 @@ class PreDistribuce(BinarySensorEntity):
     @property
     def is_on(self):
         """Return entity state."""
+        if not isinstance(self.tree, html.HtmlElement):
+            return None
         hdoNizkyVysoky = self.tree.xpath('//div[@id="component-hdo-dnes"]/div[@class="hdo-bar"]/span[starts-with(@class, "hdo")]/@class')
         hdoCasyCitelne = self.tree.xpath('//div[@id="component-hdo-dnes"]/div/span[@class="span-overflow"]/@title')
         hdoNizkyVysoky = [ x[3].upper() for x in hdoNizkyVysoky ]
@@ -159,7 +165,12 @@ class PreDistribuce(BinarySensorEntity):
     def update(self):
         """Update the entity by scraping website"""
         today = date.today()
-        page = requests.get("https://www.predistribuce.cz/cs/potrebuji-zaridit/zakaznici/stav-hdo/?povel={3}&den_od={0}&mesic_od={1}&rok_od={2}&den_do={0}&mesic_do={1}&rok_do={2}".format(today.day, today.month, today.year, self.conf_cmd))
+        try:
+            page = requests.get("https://www.predistribuce.cz/cs/potrebuji-zaridit/zakaznici/stav-hdo/?povel={3}&den_od={0}&mesic_od={1}&rok_od={2}&den_do={0}&mesic_do={1}&rok_do={2}".format(today.day, today.month, today.year, self.conf_cmd), timeout=15)
+        except requests.exceptions.RequestException as err:
+            _LOGGER.warning("PRE HDO: nelze se spojit s predistribuce.cz (%s)", err)
+            self.last_update_success = False
+            return
         if page.status_code == 200:
             self.tree = html.fromstring(page.content)
             self.html = etree.tostring(self.tree.xpath('//div[@id="component-hdo-dnes"]')[0]).decode("utf-8").replace('\n', '').replace('\t', '').replace('"/>', '"></span>')
