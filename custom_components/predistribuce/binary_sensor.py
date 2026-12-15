@@ -173,7 +173,9 @@ class PreDistribuce(BinarySensorEntity):
             return
         if page.status_code == 200:
             self.tree = html.fromstring(page.content)
-            self.html = etree.tostring(self.tree.xpath('//div[@id="component-hdo-dnes"]')[0]).decode("utf-8").replace('\n', '').replace('\t', '').replace('"/>', '"></span>')
+            # today + tomorrow (PRE renders them as sibling divs; tomorrow may be missing)
+            days = self.tree.xpath('//div[@id="component-hdo-dnes"] | //div[@id="component-hdo-zitra"]')
+            self.html = "".join(etree.tostring(d).decode("utf-8") for d in days).replace('\n', '').replace('\t', '').replace('"/>', '"></span>')
             self.html = self.html.replace('<div class="overflow-bar"></span>', '<div class="overflow-bar"></div>')
             #_LOGGER.warn("UPDATING POST {}".format(self.html))
             self.last_update_success = True
